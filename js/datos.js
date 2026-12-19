@@ -11,6 +11,8 @@
    anio      se muestra en la ficha
    pila      tecnologías, separadas por coma
    enlace    a dónde va al pulsar. null si no hay nada público
+   resumen   lo que se lee al voltear la tarjeta. Tiene que caber dentro
+             de la carta: unas 300 letras como mucho
    imagen    ruta a una captura real. Si no hay, pon null y se
              dibuja un cartel con el esquema de abajo
    cartel    { fondo, tono, trama } colores del cartel dibujado
@@ -22,6 +24,8 @@ export const proyectos = [
     clave: "CMD CASA",
     titulo: "Comida a casa",
     pie: "Just Eat, Glovo y Uber Eats en una sola página",
+    resumen:
+      "Busca el mismo pedido en las tres aplicaciones a la vez y las pone una al lado de otra para ver dónde sale mejor. Dos de ellas bloquean a los navegadores automáticos, así que la consulta la lanza el propio usuario desde un bookmarklet en vez de saltarse el bloqueo.",
     anio: "2026",
     pila: "Node.js, JavaScript, sin dependencias",
     enlace: "https://github.com/oscaralvarezrua/comida-a-casa",
@@ -32,6 +36,8 @@ export const proyectos = [
     clave: "BLNC",
     titulo: "Balance",
     pie: "Finanzas personales sirviéndose de una Raspberry Pi",
+    resumen:
+      "Las cuentas de casa en una Raspberry Pi de la que no sale nada: ingresos, gastos por categoría, el resumen del año y las nóminas y facturas guardadas al lado del movimiento que les toca. Tiene una API con token para apuntar un gasto desde el móvil en dos toques.",
     anio: "2026",
     pila: "Python, Flask, SQLite, Linux",
     enlace: "https://github.com/oscaralvarezrua/balance",
@@ -42,6 +48,8 @@ export const proyectos = [
     clave: "MNTR",
     titulo: "Mentor",
     pie: "Addon de World of Warcraft, seis versiones publicadas",
+    resumen:
+      "Repasa el equipo y los talentos del grupo antes de entrar a una mazmorra y deja a la vista lo que está sin poner al día. Escrito en Lua contra la API de addons del juego, con seis versiones publicadas en CurseForge y más de seiscientas descargas.",
     anio: "2025",
     pila: "Lua, API de addons, SavedVariables",
     enlace: "https://www.curseforge.com/wow/addons/mentor",
@@ -53,6 +61,8 @@ export const proyectos = [
     clave: "SBLTD",
     titulo: "Sabelotodo",
     pie: "Trivial por turnos, la lógica resuelta en el servidor",
+    resumen:
+      "Un trivial por turnos para jugar en el sofá, cada uno con su móvil. Las preguntas y el reparto de turnos se resuelven en el servidor, así que no hay forma de adelantarse mirando el código de la página.",
     anio: "2026",
     pila: "Next.js, TypeScript, Supabase",
     enlace: "https://github.com/oscaralvarezrua/trivial-animacion",
@@ -63,6 +73,8 @@ export const proyectos = [
     clave: "SGND TEC",
     titulo: "SegundaTec",
     pie: "Compraventa de tecnología contra una API REST propia",
+    resumen:
+      "Proyecto final del bootcamp, hecho en equipo: un sitio de compraventa de tecnología de segunda mano con registro, anuncios y fotos. El front en React contra una API REST propia en Express, con su autenticación y su base de datos.",
     anio: "2025",
     pila: "React, Vite, Context API",
     enlace: "https://github.com/oscaralvarezrua/PFB_Compra_Venta",
@@ -73,6 +85,8 @@ export const proyectos = [
     clave: "APRPRK",
     titulo: "Apropark",
     pie: "La web de la Asociación Parkinson de Pontevedra",
+    resumen:
+      "La web de la asociación, hecha como voluntario. Monté la estructura y las secciones de actividades y contacto, y dejé el gestor preparado para que puedan cambiar los contenidos ellos mismos sin tener que llamar a nadie.",
     anio: "2024",
     pila: "WordPress, PHP, accesibilidad",
     enlace: "https://parkinsonpontevedra.org",
@@ -83,6 +97,8 @@ export const proyectos = [
     clave: "PKDX",
     titulo: "Pokédex",
     pie: "Las 1.025 fichas de la PokéAPI, con buscador y variante shiny",
+    resumen:
+      "Las 1.025 fichas de la PokéAPI, con buscador y la variante shiny de cada una. Hecho en equipo durante el bootcamp y sin frameworks, JavaScript a secas, para pelearse de verdad con el DOM y con las peticiones.",
     anio: "2025",
     pila: "JavaScript sin frameworks, PokéAPI · proyecto de equipo",
     enlace: "https://github.com/oscaralvarezrua/Pokedex",

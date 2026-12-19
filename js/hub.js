@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { proyectos, paises, cifras } from "./datos.js";
-import { cartel, cartelCaptura } from "./carteles.js";
+import { cartel, cartelCaptura, reverso, BOTON } from "./carteles.js";
 
 /* ============================================================
    Medidas y tiempos tomados del analisis de exp.fiddle.digital.
@@ -32,6 +32,7 @@ const REJ_ANCHO = 0.98, REJ_ALTO = 0.82;   // (ref) fraccion del encuadre
 
 /* --- tiempos (ref: escala geometrica .15 .3 .6 1.2 2.4) ---- */
 const T_VISTA = 1.2, T_POSADO = 0.9, T_INTRO = 3.6;
+const T_GIRO = 0.62;                 // lo que tarda la carta en darse la vuelta
 
 /* --- inercia: dos perfiles completos (ref) ----------------- */
 const perfil = tactil
@@ -212,8 +213,13 @@ const tarjetas = proyectos.map((p) => {
   tex.anisotropy = 8;
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(ANCHO, ALTO, SEG_X, SEG_Y),
-    parchear(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, transparent: true }))
+    // DoubleSide porque la carta se voltea y hay que ver la cara de atras
+    parchear(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false,
+                                           transparent: true, side: THREE.DoubleSide }))
   );
+  // el dorso se dibuja la primera vez que se voltea, no al arrancar:
+  // asi la tipografia ya esta cargada y no hay siete lienzos de mas
+  m.userData = { p, frente: tex, dorso: null, giro: 0, obj: 0 };
   capa.add(m);
   return m;
 });
@@ -316,6 +322,7 @@ lienzo.addEventListener("pointermove", (e) => {
     const d = e.clientX - xPrev;
     xPrev = e.clientX;
     movido += Math.abs(d);
+    if (movido > UMBRAL_PX) caraArriba();   // al deslizar se cierra la descripcion
     if (vista === "carrusel") foco -= d / pxPorTarjeta;
     velPx += (d - velPx) * 0.35;          // (ref) pointerSmoothing 12
   }
@@ -349,6 +356,7 @@ function posar(){
 
 addEventListener("wheel", (e) => {
   if (vista === "carrusel"){
+    caraArriba();
     vel = 0;
     foco += Math.sign(e.deltaY) * perfil.rueda;
     posar();
@@ -358,12 +366,49 @@ addEventListener("wheel", (e) => {
 }, { passive: true });
 
 addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && caraArriba()) return;
   if (vista !== "carrusel") return;
   if (e.key === "ArrowRight"){ foco += 1; posar(); }
   if (e.key === "ArrowLeft"){  foco -= 1; posar(); }
 });
 
-/* abrir el proyecto al pulsar su tarjeta */
+/* ==========================================================
+   5 bis. El volteo de la carta
+
+   Una sola malla con las dos caras. La textura se cambia al pasar de
+   los 90 grados, que es cuando la carta esta de canto y no se ve nada:
+   dos mallas pegadas espalda con espalda se atravesarian, porque la
+   ondulacion del shader deforma cada una por su lado.
+   ========================================================== */
+function voltear(m){
+  if (!m.userData.dorso){
+    const t = new THREE.CanvasTexture(reverso(m.userData.p));
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    m.userData.dorso = t;
+  }
+  m.userData.obj = 1;
+  sonido(360);
+}
+
+/* deja todas las cartas con la caratula puesta. Devuelve si habia
+   alguna del reves, para que Escape no se coma otras teclas. */
+function caraArriba(){
+  let alguna = false;
+  for (const m of tarjetas) if (m.userData.obj){ m.userData.obj = 0; alguna = true; }
+  if (alguna) sonido(200);
+  return alguna;
+}
+
+/* El boton va dibujado DENTRO de la carta, asi que el acierto se mira
+   sobre las UV del punto tocado. El dorso se dibuja en espejo (ver
+   carteles.js), de ahi el 1 - x. */
+function enBoton(uv){
+  if (!uv) return false;
+  const x = 1 - uv.x, y = 1 - uv.y;
+  return x >= BOTON.x0 && x <= BOTON.x1 && y >= BOTON.y0 && y <= BOTON.y1;
+}
+
 const rayo = new THREE.Raycaster(), puntero = new THREE.Vector2();
 lienzo.addEventListener("click", (e) => {
   if (movido > UMBRAL_PX) return;
@@ -372,12 +417,24 @@ lienzo.addEventListener("click", (e) => {
   puntero.y = -(e.clientY / raiz.clientHeight) * 2 + 1;
   rayo.setFromCamera(puntero, cam);
   const t = rayo.intersectObjects(tarjetas)[0];
-  if (!t) return;
-  const i = tarjetas.indexOf(t.object);
-  if (vista === "rejilla" || i === indice()){
-    const p = proyectos[i];
-    if (p.enlace) window.open(p.enlace, "_blank", "noopener");
-  } else {
+  if (!t){ caraArriba(); return; }        // pulsar fuera tambien cierra
+  const m = t.object;
+  const i = tarjetas.indexOf(m);
+  const p = proyectos[i];
+
+  // carta del reves: o se pulsa el boton, o se da la vuelta otra vez
+  if (m.userData.obj === 1){
+    if (m.userData.giro > 0.9 && enBoton(t.uv) && p.enlace){
+      window.open(p.enlace, "_blank", "noopener");
+    } else {
+      m.userData.obj = 0; sonido(200);
+    }
+    return;
+  }
+
+  caraArriba();                            // solo una del reves a la vez
+  if (vista === "rejilla" || i === indice()) voltear(m);
+  else {
     const n = proyectos.length;
     foco += ((i - indice() + n / 2) % n + n) % n - n / 2;
     vel = 0; posar(); sonido(240);
@@ -388,6 +445,7 @@ lienzo.addEventListener("click", (e) => {
 const bCar = document.getElementById("vCarrusel"), bRej = document.getElementById("vRejilla");
 function cambiar(v){
   if (v === vista) return;
+  caraArriba();
   vista = v;
   mezclaOrigen = mezcla; mezclaDestino = v === "rejilla" ? 1 : 0; mezclaT = 0;
   bCar.setAttribute("aria-pressed", String(v === "carrusel"));
@@ -561,6 +619,29 @@ function cuadro(ms){
     m.position.z = cz * (1 - mezcla);
     m.scale.setScalar((ce * (1 - mezcla) + rejEscala * mezcla) * (0.5 + 0.5 * pIntro));
 
+    // --- volteo
+    const ud = m.userData;
+    if (ud.giro !== ud.obj){
+      if (quieto) ud.giro = ud.obj;
+      else {
+        const paso = dt / T_GIRO;
+        ud.giro = ud.obj > ud.giro ? Math.min(ud.giro + paso, 1)
+                                   : Math.max(ud.giro - paso, 0);
+      }
+    }
+    if (ud.giro > 0){
+      const gg = easeInOutQuart(ud.giro);
+      m.rotation.y = gg * Math.PI;
+      const cara = ud.giro > 0.5 ? ud.dorso : ud.frente;
+      if (cara && m.material.map !== cara) m.material.map = cara;
+      // se adelanta mientras gira: de canto barre mas ancho que la
+      // propia carta y se metia dentro de las vecinas
+      m.position.z += Math.sin(gg * Math.PI) * 1.8;
+    } else if (m.rotation.y !== 0){
+      m.rotation.y = 0;
+      if (m.material.map !== ud.frente) m.material.map = ud.frente;
+    }
+
     // (ref) appearance: retraso 300 ms, escalonado 150 ms
     const aparece = limitar((intro * T_INTRO - 0.3 - i * 0.15) / 0.6, 0, 1);
     m.material.opacity = quieto ? 1 : aparece;
@@ -569,9 +650,11 @@ function cuadro(ms){
     // rotulo. (ref) titulos a los 2100 ms, escalonados 75 ms.
     // En carrusel va encima; en rejilla, al costado y girado 90 grados.
     const enRej = mezcla > 0.5;
+    // sin contar la rotacion del volteo: si no, al dar la vuelta a una
+    // carta de la rejilla su rotulo se iria al costado contrario
     if (enRej) v3.set(-(ANCHO / 2) - 0.6, 0, 0);
     else       v3.set(0, ALTO / 2 + 0.35, 0);
-    v3.applyMatrix4(m.matrixWorld).project(cam);
+    v3.multiply(m.scale).add(m.position).add(capa.position).project(cam);
     const r = rotulos[i];
     r.style.left = ((v3.x * 0.5 + 0.5) * ancho) + "px";
     r.style.top  = ((-v3.y * 0.5 + 0.5) * alto) + "px";

@@ -367,3 +367,85 @@ export function cartelCaptura(p, img){
   g.fillStyle = tono; g.fillRect(M, H - 63, 150, 6);
   return c;
 }
+
+/* ------------------------------------------------------------------
+   EL DORSO DE LA CARTA
+
+   Se ve al voltear la tarjeta, y se ve POR DETRÁS de la malla: three
+   muestra la cara trasera de un plano con las UV sin tocar, así que
+   todo sale en espejo. Por eso el dibujo se hace volteado de entrada
+   (translate + scale(-1,1)) y se lee del derecho.
+
+   Lo que obliga el encargo: la descripción tiene que caber entera, sin
+   barra de desplazamiento y sin cambiar el tamaño de la carta. Como
+   los textos no miden todos lo mismo, el cuerpo se prueba de 34 px
+   hacia abajo hasta que las líneas caben en el hueco. Si ni al mínimo
+   cabe, se recorta con puntos suspensivos antes que desbordar.
+   ------------------------------------------------------------------ */
+
+/* El botón, en fracción del lienzo y en coordenadas del DIBUJO (no de
+   la textura). hub.js lo usa para saber si el clic cayó dentro. */
+export const BOTON = { x0: M / W, x1: (W - M) / W, y0: 972 / H, y1: 1068 / H };
+
+function etiquetaDe(enlace){
+  if (!enlace) return null;
+  if (enlace.includes("curseforge.com")) return "Ver en CurseForge";
+  if (enlace.includes("github.com")) return "Ver en GitHub";
+  return "Abrir la web";
+}
+
+export function reverso(p){
+  const c = lienzo();
+  const g = c.getContext("2d");
+  const { fondo, tono } = p.cartel;
+
+  g.fillStyle = fondo; g.fillRect(0, 0, W, H);
+
+  g.save();
+  g.translate(W, 0); g.scale(-1, 1);      // el espejo que compensa la cara trasera
+
+  const finTitulo = cabecera(g, p);
+
+  // la pila, debajo del título
+  g.fillStyle = tono; g.font = mono(400, 21);
+  const pilas = partir(g, p.pila, ANCHO);
+  pilas.forEach((l, i) => g.fillText(l, M, finTitulo + 56 + i * 29));
+
+  // --- el cuerpo, ajustado para que quepa ---
+  const arriba = finTitulo + 56 + (pilas.length - 1) * 29 + 70;
+  const hueco = BOTON.y0 * H - 46 - arriba;
+  let tam = 34, lineas = [];
+  for (; tam >= 20; tam -= 2){
+    g.font = sans(400, tam);
+    lineas = partir(g, p.resumen || p.pie, ANCHO);
+    if (lineas.length * Math.round(tam * 1.42) <= hueco) break;
+  }
+  const paso = Math.round(tam * 1.42);
+  const caben = Math.max(Math.floor(hueco / paso), 1);
+  if (lineas.length > caben){
+    lineas = lineas.slice(0, caben);
+    lineas[caben - 1] = lineas[caben - 1].replace(/[,;.]?$/, "…");
+  }
+  // centrado en su hueco: un texto corto pegado arriba deja un claro
+  // enorme sobre el boton y la carta parece a medio hacer
+  const sobra = Math.max(hueco - lineas.length * paso, 0) / 2;
+  g.fillStyle = blanco(0.82);
+  lineas.forEach((l, i) => g.fillText(l, M, arriba + sobra + i * paso + tam * 0.8));
+
+  // --- el botón ---
+  const etiqueta = etiquetaDe(p.enlace);
+  if (etiqueta){
+    const bx = BOTON.x0 * W, by = BOTON.y0 * H;
+    const bw = (BOTON.x1 - BOTON.x0) * W, bh = (BOTON.y1 - BOTON.y0) * H;
+    caja(g, bx, by, bw, bh, tono, null);
+    g.fillStyle = fondo; g.font = sans(600, 32);
+    const an = g.measureText(etiqueta).width;
+    g.fillText(etiqueta, bx + (bw - an) / 2, by + bh / 2 + 11);
+  } else {
+    g.fillStyle = blanco(0.3); g.font = mono(400, 22);
+    g.fillText("Sin enlace público", M, BOTON.y0 * H + 54);
+  }
+
+  g.restore();
+  return c;
+}
