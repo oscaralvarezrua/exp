@@ -298,7 +298,13 @@ const rotulos = proyectos.map((p) => {
 let pulsado = false, xPrev = 0, movido = 0, velPx = 0;
 let pxPorTarjeta = 300;            // se recalcula al medir: arrastre 1:1
 
+/* En un movil puede haber dos dedos a la vez. Solo mandamos el primero:
+   si no, xPrev salta de un dedo al otro y el carrusel pega tirones. */
+let dedo = null;
+
 lienzo.addEventListener("pointerdown", (e) => {
+  if (dedo !== null) return;
+  dedo = e.pointerId;
   pulsado = true; movido = 0; xPrev = e.clientX; velPx = 0;
   vel = 0; posadoT = 1;
   lienzo.classList.add("arrastrando");
@@ -306,7 +312,7 @@ lienzo.addEventListener("pointerdown", (e) => {
 });
 
 lienzo.addEventListener("pointermove", (e) => {
-  if (pulsado){
+  if (pulsado && e.pointerId === dedo){
     const d = e.clientX - xPrev;
     xPrev = e.clientX;
     movido += Math.abs(d);
@@ -321,7 +327,9 @@ lienzo.addEventListener("pointermove", (e) => {
 
 let paraX = 0, paraY = 0, paraXs = 0, paraYs = 0;
 
-function soltar(){
+function soltar(e){
+  if (e && e.pointerId !== dedo) return;
+  dedo = null;
   if (!pulsado) return;
   pulsado = false;
   lienzo.classList.remove("arrastrando");
