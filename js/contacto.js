@@ -1,67 +1,122 @@
 /* ============================================================
    Hablamos.
 
-   El enlace sigue siendo un mailto de verdad, que es lo correcto:
-   quien tenga cliente de correo lo abrira, y el clic derecho y el
-   boton central siguen funcionando. El problema es el resto de la
-   gente: sin cliente configurado, un mailto no hace absolutamente
-   nada y el boton parece roto.
+   Un mailto a secas es una trampa: en el movil abre el correo, pero
+   en un PC sin cliente configurado no hace absolutamente nada y el
+   boton parece roto. Copiar al portapapeles tampoco salva la
+   situacion, porque el navegador puede denegar el permiso y entonces
+   nos quedamos otra vez sin avisar de nada.
 
-   Asi que ademas de dejar que el mailto haga lo suyo, copiamos la
-   direccion al portapapeles y lo decimos. Siempre pasa algo.
+   Asi que el enlace abre un panel pequeno con la direccion a la
+   vista. Pase lo que pase se ve el correo y se puede seleccionar a
+   mano. Dentro estan las dos salidas: copiar, y abrir el cliente de
+   correo para quien si lo tenga.
    ============================================================ */
 
 const CORREO = "oscaralvarez4c@gmail.com";
 
-/* Dos intentos: el moderno, y el viejo para contextos no seguros
-   (http a secas), donde navigator.clipboard ni siquiera existe. */
-async function copiar(texto){
-  try {
-    await navigator.clipboard.writeText(texto);
-    return true;
-  } catch { /* seguimos abajo */ }
+const enlaces = [...document.querySelectorAll('a[href^="mailto:"]')];
+if (enlaces.length){
 
-  try {
-    const caja = document.createElement("textarea");
-    caja.value = texto;
-    caja.setAttribute("readonly", "");
-    caja.style.cssText = "position:fixed;top:-9999px;opacity:0";
-    document.body.appendChild(caja);
-    caja.select();
-    const bien = document.execCommand("copy");
-    caja.remove();
-    return bien;
-  } catch {
-    return false;
+  /* ---- el panel, construido aqui para no repetirlo en los dos html ---- */
+  const panel = document.createElement("div");
+  panel.id = "contacto";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "Escribirme");
+  panel.innerHTML = `
+    <button class="cerrar" type="button" aria-label="Cerrar">&times;</button>
+    <div class="et">Escríbeme</div>
+    <input class="dir" readonly value="${CORREO}" aria-label="Mi correo">
+    <div class="acc">
+      <button class="copiar" type="button">Copiar</button>
+      <a class="abrir" href="mailto:${CORREO}">Abrir correo</a>
+    </div>
+    <div class="nota" aria-live="polite"></div>`;
+  document.body.appendChild(panel);
+
+  const campo = panel.querySelector(".dir");
+  const btnCopiar = panel.querySelector(".copiar");
+  const nota = panel.querySelector(".nota");
+  let quienAbrio = null;
+  let aviso = null;
+
+  /* ---- abrir y cerrar ---- */
+  function abrir(desde){
+    quienAbrio = desde;
+    panel.dataset.abierto = "1";
+    decir("");
+    btnCopiar.focus();
   }
-}
 
-document.querySelectorAll('a[href^="mailto:"]').forEach((a) => {
-  a.title = CORREO;                     // se ve al pasar por encima
-  a.setAttribute("aria-label", "Hablamos: copia " + CORREO);
+  function cerrar(){
+    if (!panel.dataset.abierto) return;
+    delete panel.dataset.abierto;
+    btnCopiar.textContent = "Copiar";
+    decir("");
+    if (quienAbrio) quienAbrio.focus();
+    quienAbrio = null;
+  }
 
-  a.addEventListener("click", async () => {
-    if (a.dataset.ocupado) return;
-    a.dataset.ocupado = "1";
+  function decir(texto){
+    clearTimeout(aviso);
+    nota.textContent = texto;
+    if (texto) aviso = setTimeout(() => { nota.textContent = ""; }, 3200);
+  }
 
-    // fijamos el ancho actual para que la cabecera no se mueva
-    const ancho = a.getBoundingClientRect().width;
-    const antes = a.textContent;
+  enlaces.forEach((a) => {
+    a.setAttribute("aria-haspopup", "dialog");
+    a.addEventListener("click", (e) => {
+      e.preventDefault();          // el mailto de verdad esta dentro del panel
+      panel.dataset.abierto ? cerrar() : abrir(a);
+    });
+  });
 
+  panel.querySelector(".cerrar").addEventListener("click", cerrar);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") cerrar();
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    if (!panel.dataset.abierto) return;
+    if (panel.contains(e.target)) return;
+    if (enlaces.some((a) => a.contains(e.target))) return;
+    cerrar();
+  });
+
+  /* ---- copiar ----
+     Dos intentos, el moderno y el viejo. Si los dos fallan no pasa
+     nada grave: seleccionamos el texto y que lo copie el con su
+     atajo de siempre. */
+  async function copiar(texto){
+    try {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    } catch { /* seguimos abajo */ }
+
+    try {
+      campo.select();
+      campo.setSelectionRange(0, texto.length);
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    }
+  }
+
+  btnCopiar.addEventListener("click", async () => {
     if (await copiar(CORREO)){
-      a.style.display = "inline-block";
-      a.style.minWidth = ancho + "px";
-      a.textContent = "Copiado";          // mismo largo: no empuja nada
-      setTimeout(() => {
-        a.textContent = antes;
-        a.style.minWidth = "";
-        a.style.display = "";
-        delete a.dataset.ocupado;
-      }, 2400);                           // (ref) 2.4s, el escalon mas largo
+      btnCopiar.textContent = "Copiado";
+      decir("Ya lo tienes en el portapapeles.");
+      setTimeout(() => { btnCopiar.textContent = "Copiar"; }, 2400);
     } else {
-      // sin portapapeles no inventamos nada: el title ya lleva la
-      // direccion y el mailto ha salido igualmente
-      delete a.dataset.ocupado;
+      campo.focus();
+      campo.select();
+      decir("Tu navegador no deja copiar: está seleccionado, usa Ctrl+C.");
     }
   });
-});
+
+  /* un clic en la direccion la selecciona entera, que es lo que
+     espera cualquiera que vaya a copiarla a mano */
+  campo.addEventListener("focus", () => campo.select());
+  campo.addEventListener("click", () => campo.select());
+}

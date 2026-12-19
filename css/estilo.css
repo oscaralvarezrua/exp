@@ -131,3 +131,52 @@ a{color:inherit}
 @media(max-width:620px){
   .inf span:nth-child(n+3){display:none}
 }
+
+/* ============================================================
+   Panel de contacto.
+   Un mailto no hace nada en un PC sin cliente de correo, asi que
+   "Hablamos" abre esto: la direccion siempre a la vista, y dentro
+   las dos salidas, copiar o abrir el cliente.
+   ============================================================ */
+#contacto{
+  position:fixed;top:46px;right:22px;z-index:60;width:274px;
+  background:var(--papel);color:var(--tinta);
+  border-radius:10px;padding:17px 17px 15px;
+  box-shadow:0 18px 50px rgba(23,23,28,.24);
+  opacity:0;transform:translateY(-6px);pointer-events:none;
+  transition:opacity var(--t-medio) var(--c-principal),
+             transform var(--t-medio) var(--c-principal);
+}
+#contacto[data-abierto]{opacity:1;transform:none;pointer-events:auto}
+#contacto .et{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--suave);
+}
+#contacto .dir{
+  display:block;width:100%;margin-top:9px;
+  font-family:inherit;font-size:15px;color:var(--tinta);
+  background:#fff;border:0;border-radius:6px;padding:9px 10px;
+}
+#contacto .acc{margin-top:11px;display:flex;gap:8px}
+#contacto .acc button,#contacto .acc a{
+  flex:1;text-align:center;text-decoration:none;cursor:pointer;border:0;
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  padding:10px 8px;border-radius:6px;
+  transition:background var(--t-corto) var(--c-principal);
+}
+#contacto .copiar{background:var(--tinta);color:var(--papel)}
+#contacto .copiar:hover{background:#2e2e38}
+#contacto .abrir{background:rgba(23,23,28,.08);color:var(--tinta)}
+#contacto .abrir:hover{background:rgba(23,23,28,.15)}
+#contacto .nota{margin-top:9px;font-size:12px;line-height:1.35;color:var(--suave);min-height:1em}
+#contacto .cerrar{
+  position:absolute;top:8px;right:9px;width:22px;height:22px;
+  background:none;border:0;cursor:pointer;color:var(--suave);
+  font-size:16px;line-height:1;padding:0;
+}
+#contacto .cerrar:hover{color:var(--tinta)}
+
+@media(max-width:900px){
+  #contacto{top:auto;bottom:16px;left:16px;right:16px;width:auto}
+}
