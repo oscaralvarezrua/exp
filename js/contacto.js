@@ -9,11 +9,18 @@
 
    Asi que el enlace abre un panel pequeno con la direccion a la
    vista. Pase lo que pase se ve el correo y se puede seleccionar a
-   mano. Dentro estan las dos salidas: copiar, y abrir el cliente de
-   correo para quien si lo tenga.
+   mano. Dentro hay tres salidas, por orden de a cuanta gente le
+   sirven: copiar, abrir Gmail en el navegador (que es lo unico que
+   funciona seguro en un PC sin cliente), y el mailto de siempre
+   para quien si tenga uno configurado.
    ============================================================ */
 
 const CORREO = "oscaralvarez4c@gmail.com";
+
+/* La ventana de redaccion de Gmail. No necesita programa de correo:
+   es una pagina web. Si no hay sesion abierta, Gmail pide entrar y
+   luego sigue a la redaccion. */
+const GMAIL = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(CORREO);
 
 const enlaces = [...document.querySelectorAll('a[href^="mailto:"]')];
 if (enlaces.length){
@@ -29,8 +36,9 @@ if (enlaces.length){
     <input class="dir" readonly value="${CORREO}" aria-label="Mi correo">
     <div class="acc">
       <button class="copiar" type="button">Copiar</button>
-      <a class="abrir" href="mailto:${CORREO}">Abrir correo</a>
+      <a class="abrir" href="${GMAIL}" target="_blank" rel="noopener">Gmail</a>
     </div>
+    <a class="otro" href="mailto:${CORREO}">o ábrelo en tu programa de correo</a>
     <div class="nota" aria-live="polite"></div>`;
   document.body.appendChild(panel);
 
