@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Óscar Álvarez — Sobre mí</title>
+<meta name="description" content="Desarrollador full stack en A Coruña. Cinco años de soporte antes de escribir código, y proyectos que siguen en pie después de publicarlos." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+<style>
+  .marco{
+    position:fixed;z-index:10;
+    top:58px;left:22px;right:22px;bottom:52px;
+    background:#0e0e13;
+    overflow:hidden;
+    display:grid;grid-template-rows:1fr auto;
+  }
+  #tecla{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+
+  .discurso{
+    position:relative;z-index:2;align-self:center;
+    padding:0 clamp(22px,4vw,64px);
+    max-width:min(46%, 640px);
+    pointer-events:none;
+  }
+  .discurso p{
+    font-size:clamp(26px,3.3vw,52px);
+    line-height:.97;letter-spacing:-.035em;font-weight:600;text-transform:uppercase;
+    color:#f3f1ee;
+    text-shadow:0 2px 40px rgba(10,10,16,.85), 0 1px 4px rgba(10,10,16,.9);
+  }
+  .discurso p .baja{color:#8d8d9e}
+
+  .creditos{
+    position:relative;z-index:2;
+    display:flex;flex-wrap:wrap;gap:8px 40px;
+    padding:0 clamp(22px,4vw,64px) 26px;
+    color:#73737f;
+  }
+  .creditos b{font-weight:400;color:#c9c7d4}
+
+  .vuelta{
+    position:absolute;z-index:3;right:clamp(22px,4vw,64px);top:26px;
+    color:#73737f;text-decoration:none;
+  }
+  .vuelta:hover{color:#f3f1ee}
+
+  .pista{
+    position:absolute;z-index:3;right:clamp(22px,4vw,64px);bottom:26px;
+    color:#50505c;
+  }
+
+  @media(max-width:1050px){
+    .discurso{max-width:none}
+    .pista{display:none}
+  }
+  @media(max-width:860px){
+    .marco{top:76px;bottom:46px;left:14px;right:14px}
+    .discurso{align-self:end;padding-bottom:12px}
+    .creditos{gap:6px 24px;padding-bottom:18px}
+    .pista{display:none}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="fondo"></canvas>
+<div id="grano"></div>
+
+<header class="cromo sup mono">
+  <div class="izq">
+    <a href="./">OA.EXP</a>
+    <a href="./">Proyectos</a>
+  </div>
+  <div class="cen">
+    <div>Óscar Álvarez</div>
+    <div id="reloj">—</div>
+  </div>
+  <div class="der">
+    <a href="about.html" aria-current="page">Sobre mí</a>
+    <a href="mailto:oscaralvarez4c@gmail.com">Hablamos</a>
+  </div>
+</header>
+
+<main class="marco">
+  <canvas id="tecla"></canvas>
+
+  <a class="vuelta mono" href="./">← Volver a los proyectos</a>
+
+  <div class="discurso">
+    <p>
+      Aquí es donde las ideas acaban funcionando.
+      <span class="baja">No hay maquetas: hay proyectos publicados, con su servidor
+      detrás y sus fallos ya corregidos.</span>
+    </p>
+  </div>
+
+  <div class="creditos mono">
+    <span><b>Óscar Álvarez</b> (interfaz)</span>
+    <span><b>Óscar Álvarez</b> (api)</span>
+    <span><b>Óscar Álvarez</b> (datos)</span>
+    <span><b>Óscar Álvarez</b> (servidor)</span>
+  </div>
+
+  <span class="pista mono">Mueve el ratón para girar la tecla</span>
+</main>
+
+<footer class="cromo inf mono">
+  <span>A Coruña · ES</span>
+  <span>Soporte 2019—2024 · Desarrollo desde 2024</span>
+  <span>©2026</span>
+</footer>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module">
+  /* el mismo fondo del hub, sin el carrusel */
+  import * as THREE from "three";
+  const ren = new THREE.WebGLRenderer({ canvas: document.getElementById("fondo"), antialias: false });
+  ren.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const esc = new THREE.Scene();
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const u = { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } };
+  esc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: u,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }`,
+    fragmentShader: `
+      precision highp float; varying vec2 vUv; uniform float uT; uniform vec2 uRes;
+      // misma receta que el hub: un gris lila plano y un solo ovalo azul
+      const vec3 PAPEL = vec3(0.776, 0.757, 0.816);   // #c6c1d0
+      const vec3 AZUL  = vec3(0.224, 0.302, 0.996);   // #394dfe
+      void main(){
+        vec2 d = (vUv - vec2(0.5, 0.02)) / vec2(0.98, 0.17);
+        float r = length(d) / (1.0 + sin(uT * 0.18 * 6.2831) * 0.035);
+        float a = pow(max(1.0 - r, 0.0), 1.85) * 0.5;
+        gl_FragColor = vec4(mix(PAPEL, AZUL, a), 1.0);
+      }`,
+  })));
+  function medir(){
+    const r = document.documentElement;
+    if (!r.clientWidth) return;
+    ren.setSize(r.clientWidth, r.clientHeight, false);
+    u.uRes.value.set(r.clientWidth, r.clientHeight);
+  }
+  new ResizeObserver(medir).observe(document.documentElement);
+  medir();
+  const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (function bucle(ms){ requestAnimationFrame(bucle); u.uT.value = parado ? 0 : ms / 1000; ren.render(esc, cam); })(0);
+
+  const r = document.getElementById("reloj");
+  setInterval(() => { r.textContent = new Date().toLocaleTimeString("es-ES", { hour12: false }); }, 1000);
+</script>
+<script type="module" src="js/tecla.js"></script>
+<script type="module" src="js/contacto.js"></script>
+</body>
+</html>

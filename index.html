@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Óscar Álvarez — Proyectos</title>
+<meta name="description" content="Seis proyectos construidos enteros y mantenidos después de publicarlos. Desarrollador full stack en A Coruña." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+
+<canvas id="fondo"></canvas>
+<div id="grano"></div>
+<canvas id="escena" class="arrastra"></canvas>
+<div id="rotulos"></div>
+
+<header class="cromo sup mono">
+  <div class="izq">
+    <a href="./" aria-current="page">OA.EXP</a>
+    <div class="vista" role="group" aria-label="Cambiar vista">
+      <button id="vCarrusel" aria-pressed="true">Carrusel</button>
+      <span>/</span>
+      <button id="vRejilla" aria-pressed="false">Rejilla</button>
+    </div>
+  </div>
+  <div class="cen">
+    <div>Óscar Álvarez</div>
+    <div id="reloj">—</div>
+  </div>
+  <div class="der">
+    <a href="about.html">Sobre mí</a>
+    <a href="mailto:oscaralvarez4c@gmail.com">Hablamos</a>
+  </div>
+</header>
+
+<div class="ficha" id="ficha">
+  <div class="t" id="fTitulo">—</div>
+  <div class="p" id="fPie"></div>
+  <div class="m mono"><span id="fAnio"></span><span id="fPila"></span></div>
+  <a class="ir mono" id="fEnlace" href="#" target="_blank" rel="noopener">Abrir ↗</a>
+</div>
+
+<div id="barra"><i></i></div>
+
+<div class="cromo cifras mono" id="cifras"></div>
+
+<footer class="cromo inf mono">
+  <button id="sfx" aria-pressed="false" title="Sonido de interfaz"><i></i> SFX</button>
+  <span class="teletipo" id="teletipo">—</span>
+  <span>A Coruña · ES</span>
+  <span>©2026</span>
+</footer>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="js/hub.js"></script>
+<script type="module" src="js/contacto.js"></script>
+</body>
+</html>

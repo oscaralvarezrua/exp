@@ -1,0 +1,133 @@
+/* ============================================================
+   Base común del hub y del about.
+   La tipografía de la referencia (KH Teka) es de pago; aquí van
+   dos libres con el mismo carácter: Inter Tight para los titulares
+   y JetBrains Mono para todo el cromo de la interfaz.
+   ============================================================ */
+
+:root{
+  --tinta:#17171c;
+  --cromo:#45454f;
+  --suave:#6e6e7b;
+  --papel:#f7f5f3;
+
+  /* tiempos y curvas de la casa: dos escalas geometricas y cinco
+     beziers en total, como en la referencia */
+  --t-corto:.3s;
+  --t-medio:.6s;
+  --t-casa:.9s;
+  --t-vista:1.2s;
+  --c-principal:cubic-bezier(.22,.31,0,1);
+  --c-entrada:cubic-bezier(0,.81,.35,1);
+  --c-salida:cubic-bezier(.69,0,0,1);
+  --c-fuerte:cubic-bezier(.6,0,.05,1);
+  --c-suave:cubic-bezier(.5,0,.3,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{
+  min-height:100vh;
+  background:#c6c1d0;
+  color:var(--tinta);
+  font-family:"Inter Tight",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;              /* el hub no rueda: se arrastra */
+  cursor:default;
+}
+body.rueda{overflow-y:auto;overflow-x:hidden}
+canvas{display:block}
+a{color:inherit}
+
+/* ---------- fondo iridiscente ---------- */
+#fondo{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#grano{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.42;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='r'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/></filter><rect width='160' height='160' filter='url(%23r)' opacity='.2'/></svg>");
+}
+
+/* ---------- cromo ---------- */
+.mono{
+  font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
+  font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  font-weight:400;color:var(--cromo);
+}
+.cromo{position:fixed;z-index:30}
+.cromo a{text-decoration:none;color:var(--cromo);transition:color var(--t-corto) var(--c-principal)}
+.cromo a:hover,.cromo a[aria-current="page"]{color:var(--tinta)}
+
+.sup{top:0;left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:18px 22px;gap:20px}
+.sup .izq{display:flex;gap:34px}
+.sup .cen{justify-self:center;text-align:center;line-height:1.5}
+.sup .der{justify-self:end;display:flex;gap:34px}
+
+.inf{bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:16px 22px;gap:18px}
+.inf .teletipo{font-variant-numeric:tabular-nums;min-width:19ch}
+
+.cifras{right:22px;bottom:54px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.55}
+.cifras b{font-weight:400;color:var(--tinta)}
+
+/* conmutador de vista */
+.vista{display:flex;gap:0}
+.vista button{
+  border:0;background:transparent;cursor:pointer;padding:2px 6px;
+  font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--cromo);
+}
+.vista button{transition:background var(--t-corto) var(--c-principal),color var(--t-corto) var(--c-principal)}
+.vista button[aria-pressed="true"]{background:var(--tinta);color:var(--papel)}
+.vista span{padding:2px 1px;color:var(--suave)}
+
+/* sonido */
+#sfx{display:flex;align-items:center;gap:7px;border:0;background:transparent;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--cromo)}
+#sfx i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;opacity:.35}
+#sfx[aria-pressed="true"] i{opacity:1;background:#17171c}
+
+/* ---------- escena ---------- */
+#escena{position:fixed;inset:0;width:100%;height:100%;z-index:10}
+#escena.arrastra{cursor:grab}
+#escena.arrastrando{cursor:grabbing}
+
+/* rótulos de las tarjetas, dibujados en HTML sobre el 3D */
+#rotulos{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+#rotulos .r{
+  position:absolute;white-space:nowrap;
+  translate:-50% -100%;
+  transition:opacity var(--t-medio) var(--c-principal),rotate var(--t-vista) var(--c-principal);
+}
+/* en rejilla los rotulos giran 90 grados y se leen en vertical */
+#rotulos.vertical .r{rotate:-90deg;transform-origin:50% 50%;translate:-50% -50%}
+
+/* ficha del proyecto enfocado */
+.ficha{
+  position:fixed;left:22px;bottom:54px;z-index:25;max-width:30ch;pointer-events:none;
+  transition:opacity var(--t-vista) var(--c-principal);
+}
+.ficha .t{font-size:clamp(26px,3vw,40px);letter-spacing:-.035em;font-weight:600;line-height:1}
+.ficha .p{margin-top:8px;font-size:15px;color:#3e3e4a;line-height:1.4}
+.ficha .m{margin-top:12px;display:flex;gap:14px}
+.ficha .ir{
+  display:inline-block;margin-top:16px;pointer-events:auto;
+  text-decoration:none;color:var(--tinta);box-shadow:inset 0 -1px 0 var(--tinta);
+}
+.ficha .ir{transition:box-shadow var(--t-medio) var(--c-principal)}
+.ficha .ir:hover{box-shadow:inset 0 -10px 0 rgba(23,23,28,.12)}
+
+/* barra de posición del carrusel */
+#barra{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);width:210px;height:1px;background:rgba(23,23,28,.22);z-index:25}
+#barra i{position:absolute;top:0;left:0;height:1px;background:var(--tinta);transition:width var(--t-casa) var(--c-principal),left var(--t-casa) var(--c-principal)}
+
+@media(max-width:900px){
+  .cifras{display:none}
+  /* en rejilla estrecha la cabecera se desbordaba y eso ensanchaba la
+     pagina entera, con lo que todo lo centrado se iba a la derecha */
+  .sup{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:14px 16px}
+  .sup .izq{flex-wrap:wrap;gap:16px}
+  .sup .cen{display:none}
+  .sup .der{justify-self:auto;gap:20px}
+  .inf{padding:12px 16px}
+  .ficha{left:16px;max-width:26ch}
+  .inf .teletipo{display:none}
+}
+@media(max-width:620px){
+  .inf span:nth-child(n+3){display:none}
+}
