@@ -111,21 +111,24 @@ const uTarjeta = {
 
 /* La esquina squircle y la ondulacion se inyectan en el material
    basico con onBeforeCompile, igual que ellos inyectan su glitch. */
-function parchear(mat){
+function parchear(mat, propios){
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uTarjeta);
+    Object.assign(sh.uniforms, uTarjeta, propios);
 
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", `#include <common>
-        uniform float uT; uniform float uVel; uniform float uProf;`)
+        uniform float uT; uniform float uVel; uniform float uProf;
+        uniform float uRigido;`)
       .replace("#include <begin_vertex>", `
         vec3 transformed = vec3( position );
         // (ref) idle: depth .2662, speed .16, spatialScale .86
         float onda = sin(position.x * ${ONDA.esc} * 1.9 + uT * 1.005)
                    * cos(position.y * ${ONDA.esc} * 1.1 - uT * 0.72);
-        transformed.z += onda * uProf;
+        // uRigido a 1 deja la carta plana: al voltearse no se dobla
+        float flexible = 1.0 - uRigido;
+        transformed.z += onda * uProf * flexible;
         // (ref) buildExponent 3: la deformacion por velocidad crece al cubo
-        transformed.z -= uVel * position.x * position.x * 0.055;`);
+        transformed.z -= uVel * position.x * position.x * 0.055 * flexible;`);
 
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
@@ -211,15 +214,19 @@ const tarjetas = proyectos.map((p) => {
   }
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  // la ondulacion es comun a todas, pero la rigidez es de cada carta:
+  // solo deja de doblarse la que se esta volteando
+  const propios = { uRigido: { value: 0 } };
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(ANCHO, ALTO, SEG_X, SEG_Y),
     // DoubleSide porque la carta se voltea y hay que ver la cara de atras
     parchear(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false,
-                                           transparent: true, side: THREE.DoubleSide }))
+                                          transparent: true, side: THREE.DoubleSide }),
+             propios)
   );
   // el dorso se dibuja la primera vez que se voltea, no al arrancar:
   // asi la tipografia ya esta cargada y no hay siete lienzos de mas
-  m.userData = { p, frente: tex, dorso: null, giro: 0, obj: 0 };
+  m.userData = { p, frente: tex, dorso: null, giro: 0, obj: 0, propios };
   capa.add(m);
   return m;
 });
@@ -629,6 +636,11 @@ function cuadro(ms){
                                    : Math.max(ud.giro - paso, 0);
       }
     }
+    // Se endereza en el primer cuarto del giro y vuelve a ondular al
+    // cerrarse. De golpe se notaria el salto de ondulada a plana.
+    const rig = Math.min(ud.giro * 4, 1);
+    ud.propios.uRigido.value = rig * rig * (3 - 2 * rig);
+
     if (ud.giro > 0){
       const gg = easeInOutQuart(ud.giro);
       m.rotation.y = gg * Math.PI;
