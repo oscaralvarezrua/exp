@@ -10,12 +10,29 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilo.css">
 <style>
-  .marco{
-    position:fixed;z-index:10;
-    top:58px;left:22px;right:22px;bottom:52px;
+  /* Esta pagina si rueda: el hub no, porque es un carrusel, pero aqui
+     hay que leer. Con la pagina larga la cabecera no puede quedarse
+     fija: el cromo es gris oscuro y sobre la lamina negra no se veria.
+     Asi que sube y baja con el resto. */
+  /* relative y no static: el canvas del fondo va en position fixed, y
+     un elemento sin posicionar queda pintado por debajo de el */
+  .sup,.inf{position:relative;z-index:30}
+  .inf{margin:0 22px;padding:22px 0 30px}
+
+  /* una sola lamina oscura de arriba abajo: la tecla es su primera
+     pantalla y lo demas es continuacion, no una seccion pegada */
+  .lamina{
+    position:relative;z-index:10;
+    margin:0 22px;
     background:#0e0e13;
-    overflow:hidden;
+    color:#f3f1ee;
+  }
+
+  .pantalla{
+    position:relative;
+    height:calc(100vh - 128px);min-height:500px;
     display:grid;grid-template-rows:1fr auto;
+    overflow:hidden;
   }
   #tecla{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 
@@ -52,19 +69,75 @@
     color:#50505c;
   }
 
+  /* ---------- los bloques de abajo ---------- */
+  .bloque{
+    position:relative;z-index:2;
+    padding:clamp(66px,9vw,132px) clamp(22px,4vw,64px) 0;
+  }
+  .bloque:last-of-type{padding-bottom:clamp(66px,9vw,132px)}
+
+  .rotulo{color:#73737f}
+  .frase{
+    margin-top:clamp(16px,2.2vw,26px);
+    font-size:clamp(23px,2.7vw,40px);line-height:1;letter-spacing:-.032em;
+    font-weight:600;text-transform:uppercase;color:#f3f1ee;
+    max-width:21ch;
+  }
+
+  /* dos columnas: el rotulo en mono a la izquierda y el contenido a la
+     derecha, el mismo reparto en las tres listas para que se lea como
+     una sola tabla larga */
+  .filas{margin-top:clamp(36px,4.6vw,66px);display:grid;gap:clamp(20px,2.3vw,30px)}
+  .fila{
+    display:grid;grid-template-columns:minmax(0,13rem) 1fr;
+    gap:clamp(10px,2vw,40px);align-items:baseline;
+  }
+  .fila dt{color:#73737f}
+  .fila dd{
+    font-size:clamp(16px,1.45vw,21px);line-height:1.4;letter-spacing:-.01em;color:#d7d5e0;
+  }
+
+  .hitos{margin-top:clamp(36px,4.6vw,66px);display:grid;gap:clamp(30px,3.8vw,52px)}
+  .hito{
+    display:grid;grid-template-columns:minmax(0,13rem) 1fr;
+    gap:clamp(8px,2vw,40px);
+  }
+  .hito .cuando{color:#73737f;padding-top:5px}
+  .hito h3{
+    font-size:clamp(19px,1.95vw,29px);line-height:1.08;letter-spacing:-.025em;
+    font-weight:600;color:#f3f1ee;
+  }
+  .hito .donde{margin-top:6px;font-size:15px;line-height:1.35;color:#8d8d9e}
+  .hito p{
+    margin-top:12px;font-size:clamp(15px,1.3vw,17px);line-height:1.5;
+    color:#b4b2c0;max-width:64ch;
+  }
+
+  .cierre{
+    margin-top:clamp(46px,5.5vw,80px);
+    display:flex;flex-wrap:wrap;gap:12px 34px;align-items:baseline;
+  }
+  .cierre a{color:#c9c7d4;text-decoration:none;box-shadow:inset 0 -1px 0 #50505c}
+  .cierre a:hover{color:#f3f1ee;box-shadow:inset 0 -1px 0 #f3f1ee}
+
   @media(max-width:1050px){
     .discurso{max-width:none}
     .pista{display:none}
   }
   @media(max-width:860px){
-    .marco{top:76px;bottom:46px;left:14px;right:14px}
+    .lamina{margin:0 14px}
+    .inf{margin:0 14px}
+    .pantalla{height:calc(100vh - 150px)}
     .discurso{align-self:end;padding-bottom:12px}
     .creditos{gap:6px 24px;padding-bottom:18px}
-    .pista{display:none}
+    /* en estrecho las dos columnas no caben: el rotulo pasa a ser una
+       linea encima de lo que describe */
+    .fila,.hito{grid-template-columns:1fr;gap:7px}
+    .hito .cuando{padding-top:0}
   }
 </style>
 </head>
-<body>
+<body class="rueda">
 
 <canvas id="fondo"></canvas>
 <div id="grano"></div>
@@ -84,27 +157,171 @@
   </div>
 </header>
 
-<main class="marco">
-  <canvas id="tecla"></canvas>
+<main class="lamina">
 
-  <a class="vuelta mono" href="./">← Volver a los proyectos</a>
+  <section class="pantalla">
+    <canvas id="tecla"></canvas>
 
-  <div class="discurso">
-    <p>
-      Aquí es donde las ideas acaban funcionando.
-      <span class="baja">No hay maquetas: hay proyectos publicados, con su servidor
-      detrás y sus fallos ya corregidos.</span>
+    <a class="vuelta mono" href="./">← Volver a los proyectos</a>
+
+    <div class="discurso">
+      <p>
+        Aquí es donde las ideas acaban funcionando.
+        <span class="baja">No hay maquetas: hay proyectos publicados, con su servidor
+        detrás y sus fallos ya corregidos.</span>
+      </p>
+    </div>
+
+    <div class="creditos mono">
+      <span><b>Óscar Álvarez</b> (interfaz)</span>
+      <span><b>Óscar Álvarez</b> (api)</span>
+      <span><b>Óscar Álvarez</b> (datos)</span>
+      <span><b>Óscar Álvarez</b> (servidor)</span>
+    </div>
+
+    <span class="pista mono">Mueve el ratón para girar la tecla</span>
+  </section>
+
+  <section class="bloque">
+    <p class="rotulo mono">Lo que uso</p>
+    <p class="frase">Esto es con lo que están hechos los proyectos de la otra página.</p>
+
+    <dl class="filas">
+      <div class="fila">
+        <dt class="mono">Lenguajes</dt>
+        <dd>JavaScript (ES6+) · TypeScript · Python · Lua · SQL · HTML5 · CSS3</dd>
+      </div>
+      <div class="fila">
+        <dt class="mono">Frontend</dt>
+        <dd>React · React Router · Next.js · Vite · CSS modular · Tailwind CSS</dd>
+      </div>
+      <div class="fila">
+        <dt class="mono">Backend y datos</dt>
+        <dd>Node.js · Flask · API REST · Autenticación de sesión y token Bearer · PostgreSQL · SQLite</dd>
+      </div>
+      <div class="fila">
+        <dt class="mono">Herramientas</dt>
+        <dd>Git y GitHub · Docker · Postman · Linux (systemd, gunicorn) · Pruebas automatizadas</dd>
+      </div>
+      <div class="fila">
+        <dt class="mono">Arquitectura</dt>
+        <dd>Separación en capas · Patrones de diseño</dd>
+      </div>
+      <div class="fila">
+        <dt class="mono">Metodologías</dt>
+        <dd>Agile (Scrum) · ITIL V4</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="bloque">
+    <p class="rotulo mono">Por dónde he pasado</p>
+    <p class="frase">Cinco años sosteniendo lo que ya estaba en producción, antes de ponerme a escribirlo.</p>
+
+    <div class="hitos">
+      <article class="hito">
+        <span class="cuando mono">Sep 2025 — Actualidad</span>
+        <div>
+          <h3>Técnico Especialista N3 · Equipo OTA</h3>
+          <p class="donde">Econocom · cliente Stellantis</p>
+          <p>Gestiono el lanzamiento de actualizaciones de software en remoto a la flota de
+          vehículos, campaña a campaña. Diagnostico y corrijo las que fallan y las versiones
+          mal instaladas, y resuelvo las incidencias de tercer nivel bajo ITIL V4.</p>
+        </div>
+      </article>
+
+      <article class="hito">
+        <span class="cuando mono">Mar 2022 — Sep 2024</span>
+        <div>
+          <h3>Técnico de Soporte IT N1</h3>
+          <p class="donde">Plexus · cliente Adolfo Domínguez</p>
+          <p>Puse en marcha el servicio desde cero y documenté los procedimientos, que
+          quedaron como base del equipo. Unas 200 incidencias por semana dentro de SLA.
+          Era también el encargado de formar a los técnicos que entraban nuevos.</p>
+        </div>
+      </article>
+
+      <article class="hito">
+        <span class="cuando mono">Sep 2019 — Sep 2020</span>
+        <div>
+          <h3>Técnico de Soporte IT N1</h3>
+          <p class="donde">Plexus · cliente STL, Carolina Herrera y Purificación García</p>
+          <p>Arranque del servicio para más de 900 usuarios de oficinas centrales y 800
+          puntos de venta en 43 países, con un 90 % de cumplimiento de SLA.</p>
+        </div>
+      </article>
+
+      <article class="hito">
+        <span class="cuando mono">2019 · 3 meses</span>
+        <div>
+          <h3>Prácticas de FCT</h3>
+          <p class="donde">Plexus</p>
+          <p>Red de cadenas hoteleras y apoyo a proyectos de sistemas. Optimicé el portátil
+          que Plexus presentó al concurso de los equipos Abalar de la Xunta: ganó el
+          benchmark y la empresa se llevó el proyecto.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="bloque">
+    <p class="rotulo mono">Dónde lo aprendí</p>
+    <p class="frase">Y de dónde sale todo lo anterior.</p>
+
+    <div class="hitos">
+      <article class="hito">
+        <span class="cuando mono">Sep 2026 — En curso</span>
+        <div><h3>Doble Máster en Ciberseguridad y Análisis de Datos</h3></div>
+      </article>
+      <article class="hito">
+        <span class="cuando mono">2024 — 2025</span>
+        <div>
+          <h3>Bootcamp Full Stack</h3>
+          <p class="donde">Hack A Boss</p>
+        </div>
+      </article>
+      <article class="hito">
+        <span class="cuando mono">2021 — 2022</span>
+        <div>
+          <h3>Desarrollo de Aplicaciones Web (DAW)</h3>
+          <p class="donde">Técnico Superior · primer curso convalidado por el DAM</p>
+        </div>
+      </article>
+      <article class="hito">
+        <span class="cuando mono">2020 — 2021</span>
+        <div>
+          <h3>Desarrollo de Aplicaciones Multiplataforma (DAM)</h3>
+          <p class="donde">Técnico Superior</p>
+        </div>
+      </article>
+      <article class="hito">
+        <span class="cuando mono">2017 — 2019</span>
+        <div>
+          <h3>Sistemas Microinformáticos y Redes (SMR)</h3>
+          <p class="donde">Técnico</p>
+        </div>
+      </article>
+    </div>
+
+    <dl class="filas">
+      <div class="fila">
+        <dt class="mono">Idiomas</dt>
+        <dd>Castellano nativo · Gallego nativo · Inglés B1, certificado por la Escuela Oficial de Idiomas</dd>
+      </div>
+      <div class="fila">
+        <dt class="mono">Voluntariado</dt>
+        <dd>Programo y mantengo la web de Apropark, la Asociación Parkinson de la provincia de Pontevedra</dd>
+      </div>
+    </dl>
+
+    <p class="cierre mono">
+      <a href="./">← Volver a los proyectos</a>
+      <a href="https://oscaralvarez.tech" target="_blank" rel="noopener">Portfolio principal ↗</a>
+      <a href="https://www.linkedin.com/in/oscaralvarezrua/" target="_blank" rel="noopener">LinkedIn ↗</a>
+      <a href="https://github.com/oscaralvarezrua" target="_blank" rel="noopener">GitHub ↗</a>
     </p>
-  </div>
+  </section>
 
-  <div class="creditos mono">
-    <span><b>Óscar Álvarez</b> (interfaz)</span>
-    <span><b>Óscar Álvarez</b> (api)</span>
-    <span><b>Óscar Álvarez</b> (datos)</span>
-    <span><b>Óscar Álvarez</b> (servidor)</span>
-  </div>
-
-  <span class="pista mono">Mueve el ratón para girar la tecla</span>
 </main>
 
 <footer class="cromo inf mono">
@@ -142,10 +359,10 @@
   function medir(){
     const r = document.documentElement;
     if (!r.clientWidth) return;
-    ren.setSize(r.clientWidth, r.clientHeight, false);
-    u.uRes.value.set(r.clientWidth, r.clientHeight);
+    ren.setSize(r.clientWidth, window.innerHeight, false);
+    u.uRes.value.set(r.clientWidth, window.innerHeight);
   }
-  new ResizeObserver(medir).observe(document.documentElement);
+  addEventListener("resize", medir);
   medir();
   const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
   (function bucle(ms){ requestAnimationFrame(bucle); u.uT.value = parado ? 0 : ms / 1000; ren.render(esc, cam); })(0);
